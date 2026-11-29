@@ -9,16 +9,16 @@ def show_client_menu(session: dict):
 
     while active:
         print("\n====================================")
-        print(f"   CLIENT MENU - {session['name']}")
+        print(f"   MENU DEL CLIENTE - {session['name']}")
         print("====================================")
-        print("1. Browse Available Packages")
-        print("2. View Package Itinerary (Destinations & Dates)")
-        print("3. Book a Package")
-        print("4. My Reservations")
-        print("5. Cancel a Reservation")
-        print("6. Log out")
+        print("1. Explorar Paquetes de Viaje")
+        print("2. Ver Itinerario del Paquete (Destinos y Fechas)")
+        print("3. Reservar un Paquete")
+        print("4. Mis Reservaciones")
+        print("5. Cancelar una Reservacion")
+        print("6. Cerrar sesión")
 
-        option = input("Select an option: ").strip()
+        option = input("Seleccione una opcion: ").strip()
 
         try:
             if option == "1":
@@ -32,19 +32,19 @@ def show_client_menu(session: dict):
             elif option == "5":
                 _cancel_reservation(session)
             elif option == "6":
-                print("Logging out...")
+                print("Cerrando sesión...")
                 active = False
             else:
-                print("Invalid option. Please try again.")
+                print("Opcion invalida. Por favor, intente de nuevo.")
         except (ValueError, PermissionError) as e:
             print(f"\n[Error]: {e}")
 
 
 def _browse_packages():
-    print("\n--- AVAILABLE TRAVEL PACKAGES ---")
+    print("\n--- EXPLORAR PAQUETES DE VIAJE ---")
     packages = list_packages()
     if not packages:
-        print("No packages available at the moment.")
+        print("No paquetes disponibles en este momento.")
         return
 
     for p in packages:
@@ -53,14 +53,14 @@ def _browse_packages():
 
 
 def _view_package_itinerary():
-    package_id = int(input("\nEnter Package ID to view details: ").strip())
+    package_id = int(input("\nIngrese el ID del paquete para ver el itinerario: ").strip())
     details = get_package_details(package_id)
 
-    print(f"\nPackage: {details['name']} (${details['price']:,.2f})")
-    print(f"Description: {details['description']}")
-    print("Included Destinations:")
+    print(f"\nPaquete: {details['name']} (${details['price']:,.2f})")
+    print(f"Descripcion: {details['description']}")
+    print("Destinos Incluidos:")
     if not details["destinations"]:
-        print("  - No destinations assigned yet.")
+        print("  - Aun no se han asignado destinos.")
     for item in details["destinations"]:
         print(
             f"  * {item['destination_name']} ({item['start_date']} to"
@@ -69,27 +69,26 @@ def _view_package_itinerary():
 
 
 def _book_package(session: dict):
-    print("\n--- BOOK A PACKAGE ---")
-    package_id = int(input("Enter Package ID to book: ").strip())
+    print("\n--- RESERVAR UN PAQUETE ---")
+    package_id = int(input("Ingrese el ID del paquete que desea reservar: ").strip())
     res_id = create_reservation(session, package_id)
-    print(f"Reservation created! Your reservation ID is {res_id}.")
-
+    print(f"Reservacion creada! Su ID de reservacion es {res_id}.")
 
 def _view_my_reservations(session: dict):
-    print("\n--- MY RESERVATIONS ---")
+    print("\n--- MIS RESERVACIONES ---")
     reservations = list_reservations_by_user(session)
     if not reservations:
-        print("You have no reservations yet.")
+        print("No tiene reservaciones pendientes.")
         return
 
     for r in reservations:
         print(
-            f"Reservation #{r.id} | Package ID: {r.package_id} "
-            f"| Date: {r.reservation_date} | Status: {r.status}"
+            f"Reservacion #{r.id} | ID del Paquete: {r.package_id} "
+            f"| Fecha: {r.reservation_date} | Estado: {r.status}"
         )
 
 
 def _cancel_reservation(session: dict):
-    res_id = int(input("\nEnter Reservation ID to cancel: ").strip())
+    res_id = int(input("\nIngrese el ID de la reservacion que desea cancelar: ").strip())
     cancel_my_reservation(session, res_id)
-    print(f"Reservation #{res_id} has been cancelled.")
+    print(f"Reservacion #{res_id} ha sido cancelada.")

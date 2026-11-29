@@ -52,6 +52,16 @@ class User:
         return (self.name, self.email, self.password_hash, self.role)
     
     @staticmethod
+    def normalize_email(email: str) -> str:
+        if not isinstance(email, str) or not email.strip():
+            raise ValueError("Email cannot be empty.")
+        clean_email = email.strip().lower()
+        if "@" not in clean_email or "." not in clean_email:
+            raise ValueError("Invalid email format.")
+        return clean_email
+    
+    
+    @staticmethod
     def validate_password(password: str) -> str:
         if not isinstance(password, str) or not password.strip():
             raise ValueError("Password cannot be empty.")
