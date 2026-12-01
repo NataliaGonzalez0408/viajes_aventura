@@ -1,4 +1,5 @@
 import json
+from src.domain.validators import (validate_age,validate_date_str,validate_email, validate_person_name,validate_phone,)
 
 class Reservation:
     """Represents a user's package reservation, passenger count, and travel stage."""
@@ -22,40 +23,33 @@ class Reservation:
             raise ValueError("El estado debe ser 'confirmed' o 'cancelled'.")
         if travel_stage not in self.VALID_STAGES:
             raise ValueError(f"Etapa de viaje inválida: {travel_stage}")
-        
+
         if isinstance(passengers_info, str):
             passengers_info = json.loads(passengers_info)
 
         self.id = id
         self.user_id = user_id
         self.package_id = package_id
-        self.reservation_date = reservation_date
+        self.reservation_date = validate_date_str(reservation_date, label="La fecha de reserva")
         self.status = status
         self.passenger_count = passenger_count
         self.passengers_info = passengers_info or []
         self.travel_stage = travel_stage
-        
+
         if self.passengers_info:
             self.validate_passengers()
-        
+
     def validate_passengers(self) -> None:
-        """Validates that every passenger has required contact details matching passenger_count."""
+        """Validates that every passenger has real, valid contact details matching passenger_count."""
         if len(self.passengers_info) != self.passenger_count:
             raise ValueError(
                 "La cantidad de fichas de pasajeros debe coincidir con passenger_count."
             )
         for p in self.passengers_info:
-            if not str(p.get("name", "")).strip():
-                raise ValueError("Cada pasajero debe tener nombre.")
-            if not isinstance(p.get("age"), int) or p["age"] < 0:
-                raise ValueError("Cada pasajero debe tener una edad válida.")
-            if not str(p.get("phone", "")).strip():
-                raise ValueError("Cada pasajero debe tener un teléfono de contacto.")
-            email = str(p.get("email", "")).strip()
-            if not email or "@" not in email or "." not in email:
-                raise ValueError("Cada pasajero debe tener un correo válido.")    
-        
-        
+            p["name"] = validate_person_name(str(p.get("name", "")))
+            p["age"] = validate_age(p.get("age"))
+            p["phone"] = validate_phone(str(p.get("phone", "")))
+            p["email"] = validate_email(str(p.get("email", "")))
 
     def confirm(self) -> None:
         """Sets the reservation status to confirmed."""

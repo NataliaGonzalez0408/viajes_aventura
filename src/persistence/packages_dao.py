@@ -72,10 +72,10 @@ class PackagesDAO:
                 name=row["name"],
                 description=row["description"],
                 base_cost=row["base_cost"],
+                strict=False,
             )
             for row in rows
         ]
-
     def update_spots(self, package_id: int, new_spots: int) -> None:
         with get_connection() as conn:
             cursor = conn.cursor()

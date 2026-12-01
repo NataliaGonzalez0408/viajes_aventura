@@ -11,8 +11,8 @@ class DestinationsDAO:
             name=row["name"],
             description=row["description"],
             base_cost=row["base_cost"],
+            strict=False,
         )
-
     def create(self, destination: Destination) -> Destination:
         with get_connection() as conn:
             cursor = conn.cursor()

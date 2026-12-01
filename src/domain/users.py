@@ -2,9 +2,13 @@ import hashlib
 import hmac
 import os
 
+from src.domain.validators import validate_email, validate_person_name
+
 
 class User:
     """Represents a system user with secure password hashing and role management."""
+
+    VALID_ROLES = ("admin", "client")
 
     def __init__(
         self,
@@ -14,15 +18,22 @@ class User:
         password_hash: str,
         role: str = "client",
     ):
+        clean_role = role.strip().lower() if isinstance(role, str) else ""
+        if clean_role not in self.VALID_ROLES:
+            raise ValueError("El rol debe ser 'admin' o 'client'.")
+        if not password_hash or not str(password_hash).strip():
+            raise ValueError("El hash de contraseña no puede estar vacío.")
+
         self.id = id
-        self.name = name
-        self.email = email
-        self.password_hash = password_hash
-        self.role = role  # 'admin' or 'client'
+        self.name = validate_person_name(name)
+        self.email = self.normalize_email(email)
+        self.password_hash = str(password_hash)
+        self.role = clean_role
 
     @staticmethod
     def hash_password(plain_password: str) -> str:
         """Hashes a plain-text password using PBKDF2-HMAC-SHA256 with a random salt."""
+        plain_password = User.validate_password(plain_password)
         salt = os.urandom(16)
         pwd_hash = hashlib.pbkdf2_hmac(
             "sha256", plain_password.encode("utf-8"), salt, 100_000
@@ -50,21 +61,19 @@ class User:
     def to_tuple(self) -> tuple:
         """Returns user attributes as a tuple for database insertion."""
         return (self.name, self.email, self.password_hash, self.role)
-    
+
     @staticmethod
     def normalize_email(email: str) -> str:
-        if not isinstance(email, str) or not email.strip():
-            raise ValueError("El correo electrónico no puede estar vacío.")
-        clean_email = email.strip().lower()
-        if "@" not in clean_email or "." not in clean_email:
-            raise ValueError("Formato de correo electrónico inválido.")
-        return clean_email
-    
-    
+        """Validates and normalizes an email address."""
+        return validate_email(email)
+
     @staticmethod
     def validate_password(password: str) -> str:
+        """Validates password length and allowed characters."""
         if not isinstance(password, str) or not password.strip():
             raise ValueError("La contraseña no puede estar vacía.")
-        if len(password) < 6:
-            raise ValueError("La contraseña debe tener al menos 6 caracteres.")
+        if " " in password or not (6 <= len(password) <= 64):
+            raise ValueError("La contraseña debe tener entre 6 y 64 caracteres sin espacios.")
+        if any(not ch.isprintable() for ch in password):
+            raise ValueError("La contraseña contiene caracteres no permitidos.")
         return password

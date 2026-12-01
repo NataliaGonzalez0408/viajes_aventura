@@ -1,4 +1,4 @@
-import getpass
+from src.domain.validators import InputCancelledError, read_date, read_descriptive_text, read_email, read_int_range, read_non_negative_float, read_non_negative_int, read_password, read_person_name, read_phone, read_positive_int, read_role, read_status, safe_input
 from src.services.authentication import create_user_by_admin, delete_user_by_admin, list_users, update_user_by_admin
 from src.services.destination_service import create_destination, delete_destination, list_destinations, update_destination
 from src.services.package_service import assign_destination_to_package, create_package, delete_package, list_packages, update_package
@@ -63,7 +63,7 @@ def show_admin_menu(session: dict):
         print("18. Cerrar sesión")
         print("============================================")
 
-        option = input("Seleccione una opción: ").strip()
+        option = safe_input("Seleccione una opción: ").strip()
 
         if option == "18":
             print("Cerrando sesión...")
@@ -71,13 +71,15 @@ def show_admin_menu(session: dict):
 
         action = actions.get(option)
         if action is None:
-            print("Opción inválida. Por favor, intente de nuevo.")
+            print("[Error]: Opción inválida. Ingrese un número del 1 al 18.")
             continue
 
         try:
             action(session)
-        except (ValueError, PermissionError) as e:
+        except (ValueError, PermissionError, InputCancelledError) as e:
             print(f"\n[Error]: {e}")
+        except Exception as e:
+            print(f"\n[Error inesperado]: {e}")
 
 
 def _list_destinations(session: dict):
@@ -93,26 +95,26 @@ def _list_destinations(session: dict):
 
 def _create_destination(session: dict):
     print("\n--- CREAR UN DESTINO ---")
-    name = input("Nombre del destino: ").strip()
-    description = input("Descripción: ").strip()
-    base_cost = float(input("Costo base: ").strip())
+    name = read_descriptive_text("Nombre del destino: ", field_label="El nombre del destino", min_length=3)
+    description = read_descriptive_text("Descripción: ", field_label="La descripción", min_length=5)
+    base_cost = read_non_negative_float("Costo base: ")
     dest_id = create_destination(session, name, description, base_cost)
     print(f"Destino creado exitosamente (ID: {dest_id}).")
 
 
 def _update_destination(session: dict):
     print("\n--- ACTUALIZAR UN DESTINO ---")
-    dest_id = int(input("ID del destino a actualizar: ").strip())
-    name = input("Nuevo nombre: ").strip()
-    description = input("Nueva descripción: ").strip()
-    base_cost = float(input("Nuevo costo base: ").strip())
+    dest_id = read_positive_int("ID del destino a actualizar: ")
+    name = read_descriptive_text("Nuevo nombre: ", field_label="El nombre del destino", min_length=3)
+    description = read_descriptive_text("Nueva descripción: ", field_label="La descripción", min_length=5)
+    base_cost = read_non_negative_float("Nuevo costo base: ")
     update_destination(session, dest_id, name, description, base_cost)
     print("Destino actualizado exitosamente.")
 
 
 def _delete_destination(session: dict):
     print("\n--- ELIMINAR UN DESTINO ---")
-    dest_id = int(input("ID del destino a eliminar: ").strip())
+    dest_id = read_positive_int("ID del destino a eliminar: ")
     delete_destination(session, dest_id)
     print("Destino eliminado exitosamente.")
 
@@ -133,11 +135,11 @@ def _list_packages(session: dict):
 
 def _create_package(session: dict):
     print("\n--- CREAR UN PAQUETE TURÍSTICO ---")
-    name = input("Nombre del paquete: ").strip()
-    start_date = input("Fecha de inicio (YYYY-MM-DD): ").strip()
-    end_date = input("Fecha de fin (YYYY-MM-DD): ").strip()
-    total_price = float(input("Precio total: ").strip())
-    available_spots = int(input("Cupos disponibles: ").strip())
+    name = read_descriptive_text("Nombre del paquete: ", field_label="El nombre del paquete", min_length=3)
+    start_date = read_date("Fecha de inicio (YYYY-MM-DD): ")
+    end_date = read_date("Fecha de fin (YYYY-MM-DD): ")
+    total_price = read_non_negative_float("Precio total: ")
+    available_spots = read_positive_int("Cupos disponibles: ")
     pkg_id = create_package(
         session, name, start_date, end_date, total_price, available_spots
     )
@@ -146,12 +148,12 @@ def _create_package(session: dict):
 
 def _update_package(session: dict):
     print("\n--- ACTUALIZAR UN PAQUETE TURÍSTICO ---")
-    package_id = int(input("ID del paquete turístico a actualizar: ").strip())
-    name = input("Nuevo nombre: ").strip()
-    start_date = input("Nueva fecha de inicio (YYYY-MM-DD): ").strip()
-    end_date = input("Nueva fecha de fin (YYYY-MM-DD): ").strip()
-    total_price = float(input("Nuevo precio total: ").strip())
-    available_spots = int(input("Nuevos cupos disponibles: ").strip())
+    package_id = read_positive_int("ID del paquete turístico a actualizar: ")
+    name = read_descriptive_text("Nuevo nombre: ", field_label="El nombre del paquete", min_length=3)
+    start_date = read_date("Nueva fecha de inicio (YYYY-MM-DD): ")
+    end_date = read_date("Nueva fecha de fin (YYYY-MM-DD): ")
+    total_price = read_non_negative_float("Nuevo precio total: ")
+    available_spots = read_non_negative_int("Nuevos cupos disponibles: ")
     update_package(
         session, package_id, name, start_date, end_date, total_price, available_spots
     )
@@ -160,23 +162,36 @@ def _update_package(session: dict):
 
 def _delete_package(session: dict):
     print("\n--- ELIMINAR UN PAQUETE TURÍSTICO ---")
-    package_id = int(input("ID del paquete turístico a eliminar: ").strip())
+    package_id = read_positive_int("ID del paquete turístico a eliminar: ")
     delete_package(session, package_id)
     print("Paquete turístico eliminado exitosamente.")
 
 
 def _assign_destination(session: dict):
     print("\n--- ASIGNAR DESTINO A UN PAQUETE TURÍSTICO ---")
-    package_id = int(input("ID del paquete: ").strip())
-    destination_id = int(input("ID del destino: ").strip())
-    start_date = input("Fecha de inicio (YYYY-MM-DD): ").strip()
-    end_date = input("Fecha de fin (YYYY-MM-DD): ").strip()
+    packages = list_packages()
+    destinations = list_destinations()
+    if not packages or not destinations:
+        print("Debe haber al menos un paquete y un destino registrados.")
+        return
+
+    print("\nPaquetes disponibles:")
+    for p in packages:
+        print(f"  [{p.id}] {p.name} | Fechas válidas: {p.start_date} a {p.end_date}")
+
+    print("\nDestinos disponibles:")
+    for d in destinations:
+        print(f"  [{d.id}] {d.name} (${d.base_cost:,.2f})")
+
+    package_id = read_positive_int("\nID del paquete: ")
+    destination_id = read_positive_int("ID del destino: ")
+    start_date = read_date("Fecha de inicio (YYYY-MM-DD): ")
+    end_date = read_date("Fecha de fin (YYYY-MM-DD): ")
 
     assign_destination_to_package(
         session, package_id, destination_id, start_date, end_date
     )
     print("Destino asignado al paquete turístico exitosamente.")
-
 
 def _view_all_reservations(session: dict):
     """Displays all reservations along with the user who booked and passenger details."""
@@ -215,19 +230,19 @@ def _create_reservation(session: dict):
     for p in packages:
         print(f"  [{p.id}] {p.name} - Cupos disponibles: {p.available_spots}")
 
-    target_user_id = int(input("\nID del cliente que reserva: ").strip())
-    package_id = int(input("ID del paquete: ").strip())
-    passenger_count = int(input("Cantidad de pasajeros: ").strip())
+    target_user_id = read_positive_int("\nID del cliente que reserva: ")
+    package_id = read_positive_int("ID del paquete: ")
+    passenger_count = read_positive_int("Cantidad de pasajeros: ")
 
     validate_reservation_request(target_user_id, package_id, passenger_count)
 
     passengers_info = []
     for index in range(1, passenger_count + 1):
         print(f"\nDatos del pasajero {index} de {passenger_count}:")
-        name = input("  Nombre completo: ").strip()
-        age = int(input("  Edad: ").strip())
-        phone = input("  Teléfono de contacto: ").strip()
-        email = input("  Correo electrónico: ").strip()
+        name = read_person_name("  Nombre completo (Nombre y Apellido): ")
+        age = read_int_range("  Edad: ", 0, 120)
+        phone = read_phone("  Teléfono de contacto: ")
+        email = read_email("  Correo electrónico: ")
 
         passengers_info.append(
             {
@@ -246,20 +261,15 @@ def _create_reservation(session: dict):
 
 def _update_reservation(session: dict):
     print("\n--- ACTUALIZAR ESTADO DE UNA RESERVA ---")
-    res_id = int(input("ID de la reserva: ").strip())
-    raw_status = input("Nuevo estado (confirmed / cancelled): ").strip().lower()
-    status_map = {
-        "confirmado": "confirmed",
-        "cancelado": "cancelled",
-    }
-    status = status_map.get(raw_status, raw_status)
+    res_id = read_positive_int("ID de la reserva: ")
+    status = read_status("Nuevo estado (confirmed / cancelled): ")
     update_reservation_status(session, res_id, status)
     print("Estado de la reserva actualizado.")
 
 
 def _delete_reservation(session: dict):
     print("\n--- ELIMINAR UNA RESERVA ---")
-    res_id = int(input("ID de la reserva a eliminar: ").strip())
+    res_id = read_positive_int("ID de la reserva a eliminar: ")
     delete_reservation(session, res_id)
     print("Reserva eliminada exitosamente.")
 
@@ -276,10 +286,10 @@ def _list_users(session: dict):
 
 def _create_user(session: dict):
     print("\n--- CREAR UN USUARIO ---")
-    name = input("Nombre completo: ").strip()
-    email = input("Email: ").strip()
-    password = getpass.getpass("Contraseña: ")
-    role = input("Rol (admin / client): ").strip() or "client"
+    name = read_person_name("Nombre completo (Nombre y Apellido): ")
+    email = read_email("Email: ")
+    password = read_password("Contraseña (mínimo 6 caracteres): ")
+    role = read_role("Rol (admin / client) [Enter = client]: ", allow_default=True)
 
     user_id = create_user_by_admin(session, name, email, password, role)
     print(f"Usuario creado exitosamente (ID: {user_id}, Rol: {role}).")
@@ -287,16 +297,16 @@ def _create_user(session: dict):
 
 def _update_user(session: dict):
     print("\n--- ACTUALIZAR UN USUARIO ---")
-    user_id = int(input("ID del usuario a actualizar: ").strip())
-    name = input("Nuevo nombre completo: ").strip()
-    email = input("Nuevo email: ").strip()
-    role = input("Nuevo rol (admin / client): ").strip()
+    user_id = read_positive_int("ID del usuario a actualizar: ")
+    name = read_person_name("Nuevo nombre completo (Nombre y Apellido): ")
+    email = read_email("Nuevo email: ")
+    role = read_role("Nuevo rol (admin / client): ", allow_default=False)
     update_user_by_admin(session, user_id, name, email, role)
     print("Usuario actualizado exitosamente.")
 
 
 def _delete_user(session: dict):
     print("\n--- ELIMINAR UN USUARIO ---")
-    user_id = int(input("ID del usuario a eliminar: ").strip())
+    user_id = read_positive_int("ID del usuario a eliminar: ")
     delete_user_by_admin(session, user_id)
     print("Usuario eliminado exitosamente.")
