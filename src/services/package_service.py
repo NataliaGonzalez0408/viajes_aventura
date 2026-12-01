@@ -16,12 +16,12 @@ def list_packages() -> list[Package]:
 def get_package_details(package_id: int) -> dict:
     """Returns full details and assigned destinations for a given package ID."""
     if package_id <= 0:
-        raise ValueError("Package ID must be a positive integer.")
+        raise ValueError("El ID del paquete debe ser un entero positivo.")
 
     dao = PackagesDAO()
     package = dao.get_by_id(package_id)
     if package is None:
-        raise ValueError(f"Package with ID {package_id} does not exist.")
+        raise ValueError(f"El paquete con ID {package_id} no existe.")
 
     destinations = dao.get_destinations_for_package(package_id)
     return {
@@ -63,7 +63,7 @@ def create_package(
     for dest_id in dest_ids:
         dest = dest_dao.get_by_id(dest_id)
         if dest is None:
-            raise ValueError(f"Destination with ID {dest_id} does not exist.")
+            raise ValueError(f"El destino con ID {dest_id} no existe.")
         destinations.append(dest)
 
     package = Package(
@@ -94,26 +94,26 @@ def assign_destination_to_package(
     require_admin(session)
 
     if start_date and end_date and end_date < start_date:
-        raise ValueError("End date cannot be earlier than start date.")
+        raise ValueError("La fecha de finalización no puede ser anterior a la fecha de inicio.")
 
     pkg_dao = PackagesDAO()
     package = pkg_dao.get_by_id(package_id)
     if package is None:
-        raise ValueError(f"Package with ID {package_id} does not exist.")
+        raise ValueError(f"El paquete con ID {package_id} no existe.")
 
     if start_date and start_date < package.start_date:
-        raise ValueError("Destination start date cannot be earlier than package start date.")
+        raise ValueError("La fecha de inicio del destino no puede ser anterior a la fecha de inicio del paquete.")
     if end_date and end_date > package.end_date:
-        raise ValueError("Destination end date cannot be later than package end date.")
+        raise ValueError("La fecha de finalización del destino no puede ser posterior a la fecha de finalización del paquete.")
 
     dest_dao = DestinationsDAO()
     destination = dest_dao.get_by_id(destination_id)
     if destination is None:
-        raise ValueError(f"Destination with ID {destination_id} does not exist.")
+        raise ValueError(f"El destino con ID {destination_id} no existe.")
 
     current_destinations = pkg_dao.get_destinations_for_package(package_id)
     if any(d.id == destination_id for d in current_destinations):
-        raise ValueError("This destination is already assigned to the package.")
+        raise ValueError("Este destino ya está asignado al paquete.")
 
     with get_connection() as conn:
         cursor = conn.cursor()

@@ -53,7 +53,11 @@ def _browse_offer():
     packages = list_packages()
     print("\nPaquetes de viaje:")
     if not packages:
+<<<<<<< HEAD
         print("  No hay paquetes disponibles en este momento.")
+=======
+        print("No hay paquetes disponibles en este momento.")
+>>>>>>> 945124faf4774061bf82b0bb65477934fb82e647
         return
 
     for p in packages:
