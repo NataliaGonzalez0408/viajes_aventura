@@ -1,144 +1,132 @@
-from dataclasses import dataclass
-from datetime import datetime
+import math
 
-from src.persistence.conexion import open_connection
+from src.domain.packages import Package
+from src.persistence.conexion import get_connection
+from src.persistence.destinations_dao import DestinationsDAO
+from src.persistence.packages_dao import PackagesDAO
 from src.services.permissions import require_admin
 
 
-@dataclass
-class Package:
-    id: int
-    name: str
-    description: str
-    price: float
-
-
-def _validate_date(value: str, label: str) -> str:
-    try:
-        datetime.strptime(value, "%Y-%m-%d")
-    except ValueError:
-        raise ValueError(f"{label} must have the format YYYY-MM-DD.")
-    return value
-
-
-def create_package(session: dict, name: str, description: str, price: float) -> int:
-    require_admin(session)
-
-    name = name.strip()
-    description = description.strip()
-    if not name:
-        raise ValueError("Package name cannot be empty.")
-    if price <= 0:
-        raise ValueError("Price must be greater than zero.")
-
-    connection = open_connection()
-    cursor = connection.cursor()
-    try:
-        cursor.execute(
-            "INSERT INTO packages (name, description, price) VALUES (?, ?, ?)",
-            (name, description, price),
-        )
-        connection.commit()
-        return cursor.lastrowid
-    finally:
-        cursor.close()
-        connection.close()
-
-
 def list_packages() -> list[Package]:
-    """Devuelve todos los paquetes disponibles."""
-    connection = open_connection()
-    cursor = connection.cursor()
-    try:
-        cursor.execute(
-            "SELECT id, name, description, price FROM packages ORDER BY id"
-        )
-        return [Package(*row) for row in cursor.fetchall()]
-    finally:
-        cursor.close()
-        connection.close()
-
-
-def assign_destination_to_package(
-    session: dict,
-    package_id: int,
-    destination_id: int,
-    start_date: str,
-    end_date: str,
-) -> int:
-    """Asigna un destino a un paquete con sus fechas. Solo administradores."""
-    require_admin(session)
-
-    start_date = _validate_date(start_date, "Start date")
-    end_date = _validate_date(end_date, "End date")
-    if end_date < start_date:
-        raise ValueError("End date cannot be before start date.")
-
-    connection = open_connection()
-    cursor = connection.cursor()
-    try:
-        cursor.execute("SELECT id FROM packages WHERE id = ?", (package_id,))
-        if not cursor.fetchone():
-            raise ValueError(f"Package {package_id} does not exist.")
-
-        cursor.execute("SELECT id FROM destinations WHERE id = ?", (destination_id,))
-        if not cursor.fetchone():
-            raise ValueError(f"Destination {destination_id} does not exist.")
-
-        cursor.execute(
-            """
-            INSERT INTO package_destinations
-                (package_id, destination_id, start_date, end_date)
-            VALUES (?, ?, ?, ?)
-            """,
-            (package_id, destination_id, start_date, end_date),
-        )
-        connection.commit()
-        return cursor.lastrowid
-    finally:
-        cursor.close()
-        connection.close()
+    """Returns all registered travel packages ordered by ID."""
+    dao = PackagesDAO()
+    return dao.get_all()
 
 
 def get_package_details(package_id: int) -> dict:
-    """Devuelve un paquete con sus destinos y fechas."""
-    connection = open_connection()
-    cursor = connection.cursor()
-    try:
-        cursor.execute(
-            "SELECT id, name, description, price FROM packages WHERE id = ?",
-            (package_id,),
-        )
-        row = cursor.fetchone()
-        if not row:
-            raise ValueError(f"Package {package_id} does not exist.")
+    """Returns full details and assigned destinations for a given package ID."""
+    if package_id <= 0:
+        raise ValueError("Package ID must be a positive integer.")
 
+    dao = PackagesDAO()
+    package = dao.get_by_id(package_id)
+    if package is None:
+        raise ValueError(f"Package with ID {package_id} does not exist.")
+
+    destinations = dao.get_destinations_for_package(package_id)
+    return {
+        "id": package.id,
+        "name": package.name,
+        "start_date": package.start_date,
+        "end_date": package.end_date,
+        "total_price": package.total_price,
+        "available_spots": package.available_spots,
+        "destinations": [
+            {
+                "destination_id": d.id,
+                "destination_name": d.name,
+                "description": d.description,
+                "base_cost": d.base_cost,
+                "start_date": package.start_date,
+                "end_date": package.end_date,
+            }
+            for d in destinations
+        ],
+    }
+
+
+def create_package(
+    session: dict | None,
+    name: str,
+    start_date: str,
+    end_date: str,
+    total_price: float = 0.0,
+    available_spots: int = 10,
+    destination_ids: list[int] | None = None,
+) -> int:
+    """Creates a new package after validating admin permissions and package data."""
+    require_admin(session)
+
+    dest_ids = destination_ids or []
+    dest_dao = DestinationsDAO()
+    destinations = []
+    for dest_id in dest_ids:
+        dest = dest_dao.get_by_id(dest_id)
+        if dest is None:
+            raise ValueError(f"Destination with ID {dest_id} does not exist.")
+        destinations.append(dest)
+
+    package = Package(
+        id=None,
+        name=name,
+        start_date=start_date,
+        end_date=end_date,
+        total_price=float(total_price),
+        available_spots=int(available_spots),
+    )
+
+    if destinations and math.isclose(float(total_price), 0.0, abs_tol=1e-9):
+        package.calculate_total_price(destinations)
+
+    pkg_dao = PackagesDAO()
+    created = pkg_dao.create(package, dest_ids)
+    return created.id
+
+
+def assign_destination_to_package(
+    session: dict | None,
+    package_id: int,
+    destination_id: int,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> None:
+    """Links an existing destination to an existing package and updates total price."""
+    require_admin(session)
+
+    if start_date and end_date and end_date < start_date:
+        raise ValueError("End date cannot be earlier than start date.")
+
+    pkg_dao = PackagesDAO()
+    package = pkg_dao.get_by_id(package_id)
+    if package is None:
+        raise ValueError(f"Package with ID {package_id} does not exist.")
+
+    if start_date and start_date < package.start_date:
+        raise ValueError("Destination start date cannot be earlier than package start date.")
+    if end_date and end_date > package.end_date:
+        raise ValueError("Destination end date cannot be later than package end date.")
+
+    dest_dao = DestinationsDAO()
+    destination = dest_dao.get_by_id(destination_id)
+    if destination is None:
+        raise ValueError(f"Destination with ID {destination_id} does not exist.")
+
+    current_destinations = pkg_dao.get_destinations_for_package(package_id)
+    if any(d.id == destination_id for d in current_destinations):
+        raise ValueError("This destination is already assigned to the package.")
+
+    with get_connection() as conn:
+        cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT d.name, pd.start_date, pd.end_date
-            FROM package_destinations pd
-            JOIN destinations d ON d.id = pd.destination_id
-            WHERE pd.package_id = ?
-            ORDER BY pd.start_date
+            INSERT INTO package_destinations (package_id, destination_id)
+            VALUES (?, ?);
             """,
-            (package_id,),
+            (package_id, destination_id),
         )
-        destinations = [
-            {
-                "destination_name": name,
-                "start_date": start_date,
-                "end_date": end_date,
-            }
-            for name, start_date, end_date in cursor.fetchall()
-        ]
-
-        return {
-            "id": row[0],
-            "name": row[1],
-            "description": row[2],
-            "price": row[3],
-            "destinations": destinations,
-        }
-    finally:
-        cursor.close()
-        connection.close()
+        new_total = package.total_price + destination.base_cost
+        cursor.execute(
+            "UPDATE packages SET total_price = ? WHERE id = ?;",
+            (new_total, package_id),
+        )
+        conn.commit()

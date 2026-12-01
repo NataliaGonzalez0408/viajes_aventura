@@ -69,24 +69,55 @@ def _view_package_itinerary():
 
 
 def _book_package(session: dict):
+    """Prompts for package ID, passenger count, and contact details for each passenger."""
     print("\n--- RESERVAR UN PAQUETE ---")
-    package_id = int(input("Ingrese el ID del paquete que desea reservar: ").strip())
-    res_id = create_reservation(session, package_id)
-    print(f"Reservacion creada! Su ID de reservacion es {res_id}.")
+    package_id = int(input("Ingrese el ID del paquete a reservar: ").strip())
+    passenger_count = int(input("Cantidad de pasajeros: ").strip())
+
+    if passenger_count < 1:
+        raise ValueError("Passenger count must be at least 1.")
+
+    passengers_info = []
+    for index in range(1, passenger_count + 1):
+        print(f"\nDatos del pasajero {index} de {passenger_count}:")
+        name = input("  Nombre completo: ").strip()
+        age = int(input("  Edad: ").strip())
+        phone = input("  Teléfono de contacto: ").strip()
+        email = input("  Correo electrónico: ").strip()
+
+        passengers_info.append(
+            {
+                "name": name,
+                "age": age,
+                "phone": phone,
+                "email": email,
+            }
+        )
+
+    res_id = create_reservation(session, package_id, passenger_count, passengers_info)
+    print(f"\n¡Reserva creada con éxito! El ID de tu reserva es #{res_id}.")
+
 
 def _view_my_reservations(session: dict):
-    print("\n--- MIS RESERVACIONES ---")
+    """Displays the current user's reservations along with registered passenger details."""
+    print("\n--- MIS RESERVAS ---")
     reservations = list_reservations_by_user(session)
     if not reservations:
-        print("No tiene reservaciones pendientes.")
+        print("Aún no tienes reservas registradas.")
         return
 
     for r in reservations:
         print(
-            f"Reservacion #{r.id} | ID del Paquete: {r.package_id} "
-            f"| Fecha: {r.reservation_date} | Estado: {r.status}"
+            f"\nReserva #{r.id} | Paquete ID: {r.package_id} "
+            f"| Fecha: {r.reservation_date} | Estado: {r.status} "
+            f"| Etapa: {r.travel_stage} | Pasajeros: {r.passenger_count}"
         )
-
+        if r.passengers_info:
+            for idx, p in enumerate(r.passengers_info, start=1):
+                print(
+                    f"   Pasajero {idx}: {p['name']} ({p['age']} años) "
+                    f"| Tel: {p['phone']} | Email: {p['email']}"
+                )
 
 def _cancel_reservation(session: dict):
     res_id = int(input("\nIngrese el ID de la reservacion que desea cancelar: ").strip())
