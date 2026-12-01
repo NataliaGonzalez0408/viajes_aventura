@@ -8,12 +8,11 @@ from src.services.permissions import require_admin
 
 VALID_STATUSES = ("confirmed", "cancelled")
 
-
 def _session_user_id(session: dict) -> int:
     """Extracts the user ID from the active session ('id' or 'user_id')."""
     user_id = session.get("id", session.get("user_id"))
     if user_id is None:
-        raise PermissionError("Invalid session: user ID not found.")
+        raise PermissionError("Sesion invalida: no se encontró el ID de usuario.")
     return int(user_id)
 
 
@@ -24,19 +23,19 @@ def validate_reservation_request(
 ) -> None:
     """Validates user, package, and available spots before collecting passenger details."""
     if passenger_count < 1:
-        raise ValueError("Passenger count must be at least 1.")
+        raise ValueError("El número de pasajeros debe ser al menos 1.")
 
     user_dao = UsersDAO()
     if user_dao.get_by_id(target_user_id) is None:
-        raise ValueError(f"User {target_user_id} does not exist.")
+        raise ValueError(f"El usuario {target_user_id} no existe.")
 
     pkg_dao = PackagesDAO()
     package = pkg_dao.get_by_id(package_id)
     if package is None:
-        raise ValueError(f"Package {package_id} does not exist.")
+        raise ValueError(f"El paquete {package_id} no existe.")
 
     if package.available_spots < passenger_count:
-        raise ValueError("Not enough available spots for this package.")
+        raise ValueError("No hay suficientes plazas disponibles para este paquete.")
 
 
 def create_reservation(
@@ -51,12 +50,12 @@ def create_reservation(
     pkg_dao = PackagesDAO()
     package = pkg_dao.get_by_id(package_id)
     if package is None:
-        raise ValueError(f"Package {package_id} does not exist.")
+        raise ValueError(f"El paquete {package_id} no existe.")
 
     if passenger_count < 1:
-        raise ValueError("Passenger count must be at least 1.")
+        raise ValueError("El número de pasajeros debe ser al menos 1.")
     if package.available_spots < passenger_count:
-        raise ValueError("Not enough available spots for this package.")
+        raise ValueError("No hay suficientes plazas disponibles para este paquete.")
 
     reservation = Reservation(
         id=None,
@@ -89,7 +88,7 @@ def create_reservation_by_admin(
     pkg_dao = PackagesDAO()
     package = pkg_dao.get_by_id(package_id)
     if package is None:
-        raise ValueError(f"Package {package_id} does not exist.")
+        raise ValueError(f"El paquete {package_id} no existe.")
 
     reservation = Reservation(
         id=None,
@@ -122,7 +121,7 @@ def cancel_my_reservation(session: dict, reservation_id: int) -> None:
     res_dao = ReservationsDAO()
     reservation = res_dao.get_by_id(reservation_id)
     if reservation is None or reservation.user_id != user_id:
-        raise ValueError(f"Reservation {reservation_id} not found for your account.")
+        raise ValueError(f"La reserva {reservation_id} no se encontró en tu cuenta.")
 
     reservation.cancel()
     res_dao.update_status(reservation_id, reservation.status)
@@ -168,11 +167,11 @@ def update_reservation_status(session: dict, reservation_id: int, status: str) -
 
     clean_status = status.strip().lower()
     if clean_status not in VALID_STATUSES:
-        raise ValueError(f"Status must be one of: {', '.join(VALID_STATUSES)}.")
+        raise ValueError(f"El estado debe ser uno de: {', '.join(VALID_STATUSES)}.")
 
     res_dao = ReservationsDAO()
     reservation = res_dao.get_by_id(reservation_id)
     if reservation is None:
-        raise ValueError(f"Reservation {reservation_id} does not exist.")
+        raise ValueError(f"La reserva {reservation_id} no existe.")
 
     res_dao.update_status(reservation_id, clean_status)

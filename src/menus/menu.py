@@ -20,7 +20,7 @@ def run_menu(initial_session: dict | None = None) -> None:
             elif role == "client":
                 show_client_menu(session)
             else:
-                raise PermissionError("Unsupported user role in session.")
+                raise PermissionError("Sesion invalida: rol desconocido.")
         except (ValueError, PermissionError) as e:
             print(f"\n[Error]: {e}")
 

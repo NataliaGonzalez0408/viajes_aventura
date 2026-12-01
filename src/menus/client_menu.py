@@ -44,7 +44,7 @@ def _browse_packages():
     print("\n--- EXPLORAR PAQUETES DE VIAJE ---")
     packages = list_packages()
     if not packages:
-        print("No paquetes disponibles en este momento.")
+        print("No hay paquetes disponibles en este momento.")
         return
 
     for p in packages:

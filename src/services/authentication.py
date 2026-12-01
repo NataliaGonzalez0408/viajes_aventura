@@ -12,7 +12,7 @@ def create_hash(password: str) -> str:
     password_bytes = password.encode("utf-8")
 
     if len(password_bytes) > MAX_BYTES_BCRYPT:
-        raise ValueError("Maximum 72 UTF-8 bytes allowed for bcrypt.")
+        raise ValueError("Un máximo de 72 bytes es permitido para la contraseña.")
     return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
 
 
@@ -20,12 +20,12 @@ def register_user(name: str, email: str, password: str) -> int:
     """Public self-registration for standard clients."""
     clean_name = name.strip()
     if not clean_name:
-        raise ValueError("User name cannot be empty.")
+        raise ValueError("El nombre de usuario no puede estar vacío.")
 
     normalized_email = User.normalize_email(email)
     dao = UsersDAO()
     if dao.get_by_email(normalized_email) is not None:
-        raise ValueError("An account with this email already exists.")
+        raise ValueError("Ya existe una cuenta con este correo electrónico.")
 
     saved_hash = create_hash(password)
 
@@ -53,12 +53,12 @@ def create_user_by_admin(
 
     clean_name = name.strip()
     if not clean_name:
-        raise ValueError("User name cannot be empty.")
+        raise ValueError("El nombre de usuario no puede estar vacío.")
 
     normalized_email = User.normalize_email(email)
     dao = UsersDAO()
     if dao.get_by_email(normalized_email) is not None:
-        raise ValueError(f"A user with email '{normalized_email}' already exists.")
+        raise ValueError(f"Un usuario con el correo '{normalized_email}' ya existe.")
 
     saved_hash = create_hash(password)
 

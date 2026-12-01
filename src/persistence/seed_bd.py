@@ -10,7 +10,7 @@ def seed_data():
         # 1. Check if the database already has data (Idempotency)
         cursor.execute("SELECT COUNT(*) FROM users;")
         if cursor.fetchone()[0] > 0:
-            print("The database already contains records. Seeding skipped.")
+            print("La base de datos ya contiene datos. Omitiendo...")
             return
 
         engine = get_engine()
@@ -125,7 +125,7 @@ def seed_data():
         )
 
         connection.commit()
-        print("Data successfully seeded into the database.")
+        print("Datos insertados correctamente.")
 
     finally:
         cursor.close()
