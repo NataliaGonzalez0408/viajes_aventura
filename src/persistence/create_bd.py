@@ -60,6 +60,7 @@ def create_tables():
                 reservation_date TEXT NOT NULL,
                 status TEXT NOT NULL,
                 passenger_count INTEGER NOT NULL DEFAULT 1,
+                passengers_info TEXT NOT NULL DEFAULT '[]',
                 travel_stage TEXT NOT NULL DEFAULT 'pending',
                 FOREIGN KEY (user_id) REFERENCES users(id),
                 FOREIGN KEY (package_id) REFERENCES packages(id)

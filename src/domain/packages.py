@@ -14,13 +14,13 @@ class Package:
         available_spots: int = 0,
     ):
         if not name or not name.strip():
-            raise ValueError("Package name cannot be empty.")
+            raise ValueError("El nombre del paquete no puede estar vacío.")
         if end_date < start_date:
-            raise ValueError("End date cannot be earlier than start date.")
+            raise ValueError("La fecha de finalización no puede ser anterior a la fecha de inicio.")
         if total_price < 0:
-            raise ValueError("Total price cannot be negative.")
+            raise ValueError("El precio total no puede ser negativo.")
         if available_spots < 0:
-            raise ValueError("Available spots cannot be negative.")
+            raise ValueError("Los lugares disponibles no pueden ser negativos.")
 
         self.id = id
         self.name = name.strip()
@@ -37,24 +37,24 @@ class Package:
     def validate_itinerary(self, destinations: list[Destination]) -> None:
         """Validates that the package has at least 2 destinations."""
         if len(destinations) < 2:
-            raise ValueError("A package must include at least 2 destinations.")
+            raise ValueError("Un paquete debe incluir al menos 2 destinos.")
 
     def has_available_spots(self, quantity: int = 1) -> bool:
         """Checks if there are enough spots available in the package."""
         if quantity < 1:
-            raise ValueError("Quantity must be at least 1.")
+            raise ValueError("La cantidad debe ser al menos 1.")
         return self.available_spots >= quantity
 
     def reserve_spot(self, quantity: int = 1) -> None:
         """Decrements available spots by quantity if enough spots are available."""
         if not self.has_available_spots(quantity):
-            raise ValueError("Not enough spots available for this package.")
+            raise ValueError("No hay suficientes lugares disponibles para este paquete.")
         self.available_spots -= quantity
 
     def release_spots(self, quantity: int = 1) -> None:
         """Increments available spots by quantity (e.g., when a reservation is cancelled)."""
         if quantity < 1:
-            raise ValueError("Quantity must be at least 1.")
+            raise ValueError("La cantidad debe ser al menos 1.")
         self.available_spots += quantity
 
     def to_tuple(self) -> tuple:

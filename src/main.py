@@ -13,30 +13,30 @@ def initialize_system():
 
 
 def handle_login() -> dict | None:
-    print("\n--- LOGIN ---")
+    print("\n--- INICIAR SESION ---")
     email = input("Email: ").strip()
-    password = getpass.getpass("Password: ")
+    password = getpass.getpass("Contraseña: ")
 
     session = authenticate(email, password)
     if session is None:
-        print("Invalid email or password.")
+        print("Email o contraseña inválidos.")
         return None
 
-    print(f"\nWelcome, {session['name']} ({session['role']})!")
+    print(f"\nBienvenido, {session['name']} ({session['role']})!")
     return session
 
 
 def handle_register():
-    print("\n--- REGISTER NEW ACCOUNT ---")
-    name = input("Full Name: ").strip()
+    print("\n--- REGISTRAR NUEVA CUENTA ---")
+    name = input("Nombre Completo: ").strip()
     email = input("Email: ").strip()
-    password = getpass.getpass("Password: ")
+    password = getpass.getpass("Contraseña : ")
 
     try:
         user_id = register_user(name, email, password)
-        print(f"Account created successfully (ID: {user_id}). You can now log in.")
+        print(f"Cuenta creada correctamente (ID: {user_id}). Ahora puedes iniciar sesión.")
     except ValueError as e:
-        print(f"Registration error: {e}")
+        print(f"Error de registro: {e}")
 
 
 def run_session_menu(session: dict):
@@ -47,7 +47,7 @@ def run_session_menu(session: dict):
     elif role == "client":
         show_client_menu(session)
     else:
-        print("Unrecognized role. Logging out.")
+        print("Rol no reconocido. Cerrando sesión.")
 
 
 def main():
@@ -56,13 +56,13 @@ def main():
 
     while running:
         print("\n==============================")
-        print("   TRAVEL AGENCY SYSTEM")
+        print("   SISTEMA DE RESERVAS DE VIAJES AVENTURA")
         print("==============================")
-        print("1. Log in")
-        print("2. Register")
-        print("3. Exit")
+        print("1. Iniciar sesión")
+        print("2. Registrar")
+        print("3. Salir")
 
-        option = input("Select an option: ").strip()
+        option = input("Seleccione una opción: ").strip()
 
         if option == "1":
             session = handle_login()
@@ -71,10 +71,10 @@ def main():
         elif option == "2":
             handle_register()
         elif option == "3":
-            print("Goodbye!")
+            print("¡Hasta luego!")
             running = False
         else:
-            print("Invalid option. Please try again.")
-            
+            print("Opción inválida. Por favor, intente de nuevo.")
+
 if __name__ == "__main__":
     main()            

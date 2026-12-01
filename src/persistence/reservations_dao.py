@@ -13,6 +13,7 @@ class ReservationsDAO:
             reservation_date=row["reservation_date"],
             status=row["status"],
             passenger_count=row["passenger_count"],
+            passengers_info=row["passengers_info"],
             travel_stage=row["travel_stage"],
         )
 
@@ -22,9 +23,9 @@ class ReservationsDAO:
             cursor.execute(
                 """
                 INSERT INTO reservations (
-                    user_id, package_id, reservation_date, status, passenger_count, travel_stage
+                    user_id, package_id, reservation_date, status, passenger_count, passengers_info, travel_stage
                 )
-                VALUES (?, ?, ?, ?, ?, ?);
+                VALUES (?, ?, ?, ?, ?, ?, ?);
                 """,
                 reservation.to_tuple(),
             )

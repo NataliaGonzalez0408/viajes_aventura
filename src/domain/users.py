@@ -52,9 +52,19 @@ class User:
         return (self.name, self.email, self.password_hash, self.role)
     
     @staticmethod
+    def normalize_email(email: str) -> str:
+        if not isinstance(email, str) or not email.strip():
+            raise ValueError("El correo electrónico no puede estar vacío.")
+        clean_email = email.strip().lower()
+        if "@" not in clean_email or "." not in clean_email:
+            raise ValueError("Formato de correo electrónico inválido.")
+        return clean_email
+    
+    
+    @staticmethod
     def validate_password(password: str) -> str:
         if not isinstance(password, str) or not password.strip():
-            raise ValueError("Password cannot be empty.")
+            raise ValueError("La contraseña no puede estar vacía.")
         if len(password) < 6:
-            raise ValueError("Password must be at least 6 characters long.")
+            raise ValueError("La contraseña debe tener al menos 6 caracteres.")
         return password

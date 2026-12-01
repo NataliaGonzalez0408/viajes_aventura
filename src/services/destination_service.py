@@ -12,12 +12,12 @@ def list_destinations() -> list[Destination]:
 def get_destination_by_id(dest_id: int) -> Destination:
     """Returns a destination by ID or raises ValueError if not found."""
     if not isinstance(dest_id, int) or dest_id <= 0:
-        raise ValueError("Destination ID must be a positive integer.")
+        raise ValueError("El ID del destino debe ser un entero positivo.")
 
     dao = DestinationsDAO()
     destination = dao.get_by_id(dest_id)
     if destination is None:
-        raise ValueError(f"Destination with ID {dest_id} does not exist.")
+        raise ValueError(f"El destino con ID {dest_id} no existe.")
     return destination
 
 
@@ -32,14 +32,14 @@ def create_destination(
     require_admin(session)
 
     if base_cost < 0:
-        raise ValueError("Base cost cannot be negative.")
+        raise ValueError("El costo base no puede ser negativo.")
 
     dao = DestinationsDAO()
     clean_name = name.strip() if name else ""
     if clean_name and any(
         d.name.strip().lower() == clean_name.lower() for d in dao.get_all()
     ):
-        raise ValueError(f"A destination named '{clean_name}' already exists.")
+        raise ValueError(f"Un destino llamado '{clean_name}' ya existe.")
 
     destination = Destination(
         id=None,
@@ -69,7 +69,7 @@ def update_destination(
         d.id != dest_id and d.name.strip().lower() == clean_name.lower()
         for d in dao.get_all()
     ):
-        raise ValueError(f"Another destination named '{clean_name}' already exists.")
+        raise ValueError(f"Otro destino llamado '{clean_name}' ya existe.")
 
     destination.update_info(name=name, description=description, base_cost=float(base_cost))
     return dao.update(destination)
@@ -82,7 +82,7 @@ def deactivate_destination(session: dict | None, dest_id: int) -> Destination:
     destination.deactivate()
     if is_destination_in_use(dest_id):
         raise ValueError(
-            "Cannot deactivate destination because it is already assigned to one or more packages."
+            "No se puede desactivar el destino porque ya está asignado a uno o más paquetes."
         )
     return dao_update_active_or_state(destination)
 
