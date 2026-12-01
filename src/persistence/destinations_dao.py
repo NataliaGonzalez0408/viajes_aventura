@@ -71,3 +71,9 @@ class DestinationsDAO:
             )
             count = cursor.fetchone()[0]
         return count > 0
+    
+    def delete(self, dest_id: int) -> None:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM destinations WHERE id = ?;", (dest_id,))
+            conn.commit()

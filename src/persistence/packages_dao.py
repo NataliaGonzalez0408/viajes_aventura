@@ -84,3 +84,48 @@ class PackagesDAO:
                 (new_spots, package_id),
             )
             conn.commit()
+
+
+
+    def update(self, package: Package) -> Package:
+        if package.id is None:
+            raise ValueError("Package ID is required to update.")
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                UPDATE packages
+                SET name = ?, start_date = ?, end_date = ?, total_price = ?, available_spots = ?
+                WHERE id = ?;
+                """,
+                (
+                    package.name,
+                    package.start_date,
+                    package.end_date,
+                    package.total_price,
+                    package.available_spots,
+                    package.id,
+                ),
+            )
+            conn.commit()
+        return package
+
+    def has_reservations(self, package_id: int) -> bool:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT COUNT(*) FROM reservations WHERE package_id = ?;",
+                (package_id,),
+            )
+            count = cursor.fetchone()[0]
+        return count > 0
+
+    def delete(self, package_id: int) -> None:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "DELETE FROM package_destinations WHERE package_id = ?;",
+                (package_id,),
+            )
+            cursor.execute("DELETE FROM packages WHERE id = ?;", (package_id,))
+            conn.commit()

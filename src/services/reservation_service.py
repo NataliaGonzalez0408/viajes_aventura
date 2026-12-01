@@ -113,6 +113,27 @@ def list_reservations_by_user(session: dict) -> list[Reservation]:
     res_dao = ReservationsDAO()
     return res_dao.get_by_user(user_id)
 
+def list_reservations_by_user_detailed(session: dict) -> list[dict]:
+    """Returns all reservations for the active user enriched with package details."""
+    user_id = _session_user_id(session)
+    res_dao = ReservationsDAO()
+    pkg_dao = PackagesDAO()
+
+    detailed = []
+    for r in res_dao.get_by_user(user_id):
+        package = pkg_dao.get_by_id(r.package_id)
+        detailed.append(
+            {
+                "reservation": r,
+                "package_name": package.name if package else f"Paquete #{r.package_id}",
+                "start_date": package.start_date if package else "N/A",
+                "end_date": package.end_date if package else "N/A",
+                "total_price": package.total_price if package else 0.0,
+            }
+        )
+    return detailed
+
+
 
 def cancel_my_reservation(session: dict, reservation_id: int) -> None:
     """Cancels an active reservation owned by the current user and restores package spots."""
@@ -175,3 +196,25 @@ def update_reservation_status(session: dict, reservation_id: int, status: str) -
         raise ValueError(f"La reserva {reservation_id} no existe.")
 
     res_dao.update_status(reservation_id, clean_status)
+
+
+
+def delete_reservation(session: dict, reservation_id: int) -> None:
+    """Deletes a reservation and restores package spots if it was confirmed."""
+    require_admin(session)
+
+    res_dao = ReservationsDAO()
+    reservation = res_dao.get_by_id(reservation_id)
+    if reservation is None:
+        raise ValueError(f"Reservation {reservation_id} does not exist.")
+
+    if reservation.status == "confirmed":
+        pkg_dao = PackagesDAO()
+        package = pkg_dao.get_by_id(reservation.package_id)
+        if package is not None:
+            pkg_dao.update_spots(
+                reservation.package_id,
+                package.available_spots + reservation.passenger_count,
+            )
+
+    res_dao.delete(reservation_id)    

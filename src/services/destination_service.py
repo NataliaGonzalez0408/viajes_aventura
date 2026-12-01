@@ -106,3 +106,15 @@ def is_destination_in_use(dest_id: int) -> bool:
     get_destination_by_id(dest_id)
     dao = DestinationsDAO()
     return dao.is_used_in_packages(dest_id)
+
+
+def delete_destination(session: dict | None, dest_id: int) -> None:
+    """Deletes a destination if it is not linked to any travel package."""
+    require_admin(session)
+    get_destination_by_id(dest_id)
+
+    if is_destination_in_use(dest_id):
+        raise ValueError("Cannot delete a destination that is assigned to a package.")
+
+    dao = DestinationsDAO()
+    dao.delete(dest_id)

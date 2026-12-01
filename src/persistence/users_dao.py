@@ -51,3 +51,37 @@ class UsersDAO:
             cursor.execute("SELECT * FROM users ORDER BY id;")
             rows = cursor.fetchall()
         return [self._row_to_entity(row) for row in rows]
+    
+
+
+    def update(self, user: User) -> User:
+        if user.id is None:
+            raise ValueError("User ID is required to update.")
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                UPDATE users
+                SET name = ?, email = ?, role = ?
+                WHERE id = ?;
+                """,
+                (user.name, user.email.strip().lower(), user.role, user.id),
+            )
+            conn.commit()
+        return user
+
+    def has_reservations(self, user_id: int) -> bool:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT COUNT(*) FROM reservations WHERE user_id = ?;",
+                (user_id,),
+            )
+            count = cursor.fetchone()[0]
+        return count > 0
+
+    def delete(self, user_id: int) -> None:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM users WHERE id = ?;", (user_id,))
+            conn.commit()
