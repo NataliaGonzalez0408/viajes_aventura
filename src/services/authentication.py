@@ -97,3 +97,63 @@ def authenticate(email: str, password: str) -> dict | None:
         "email": account.email,
         "role": account.role,
     }
+
+
+
+
+def list_users(session: dict) -> list[User]:
+    """Returns all registered users for administrators."""
+    require_admin(session)
+    dao = UsersDAO()
+    return dao.get_all()
+
+
+def update_user_by_admin(
+    current_session: dict,
+    user_id: int,
+    name: str,
+    email: str,
+    role: str,
+) -> User:
+    """Updates a user's name, email, and role."""
+    require_admin(current_session)
+
+    dao = UsersDAO()
+    existing_user = dao.get_by_id(user_id)
+    if existing_user is None:
+        raise ValueError(f"User with ID {user_id} does not exist.")
+
+    clean_name = name.strip()
+    if not clean_name:
+        raise ValueError("User name cannot be empty.")
+
+    clean_role = role.strip().lower()
+    if clean_role not in ("admin", "client"):
+        raise ValueError("Role must be 'admin' or 'client'.")
+
+    normalized_email = User.normalize_email(email)
+    duplicate = dao.get_by_email(normalized_email)
+    if duplicate is not None and duplicate.id != user_id:
+        raise ValueError(f"Another user already uses email '{normalized_email}'.")
+
+    existing_user.name = clean_name
+    existing_user.email = normalized_email
+    existing_user.role = clean_role
+    return dao.update(existing_user)
+
+
+def delete_user_by_admin(current_session: dict, user_id: int) -> None:
+    """Deletes a user if they are not the active admin and have no reservations."""
+    require_admin(current_session)
+
+    if current_session.get("id") == user_id:
+        raise ValueError("You cannot delete your own active administrator account.")
+
+    dao = UsersDAO()
+    if dao.get_by_id(user_id) is None:
+        raise ValueError(f"User with ID {user_id} does not exist.")
+
+    if dao.has_reservations(user_id):
+        raise ValueError("Cannot delete a user who has registered reservations.")
+
+    dao.delete(user_id)

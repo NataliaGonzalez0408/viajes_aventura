@@ -74,3 +74,11 @@ class ReservationsDAO:
                 (stage, res_id),
             )
             conn.commit()
+
+
+
+    def delete(self, res_id: int) -> None:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM reservations WHERE id = ?;", (res_id,))
+            conn.commit()        

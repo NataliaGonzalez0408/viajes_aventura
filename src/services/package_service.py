@@ -130,3 +130,46 @@ def assign_destination_to_package(
             (new_total, package_id),
         )
         conn.commit()
+
+
+
+def update_package(
+    session: dict | None,
+    package_id: int,
+    name: str,
+    start_date: str,
+    end_date: str,
+    total_price: float,
+    available_spots: int,
+) -> Package:
+    """Updates an existing travel package after validating admin permissions and values."""
+    require_admin(session)
+
+    pkg_dao = PackagesDAO()
+    if pkg_dao.get_by_id(package_id) is None:
+        raise ValueError(f"Package with ID {package_id} does not exist.")
+
+    updated = Package(
+        id=package_id,
+        name=name,
+        start_date=start_date,
+        end_date=end_date,
+        total_price=float(total_price),
+        available_spots=int(available_spots),
+    )
+    return pkg_dao.update(updated)
+
+
+def delete_package(session: dict | None, package_id: int) -> None:
+    """Deletes a travel package if it has no associated reservations."""
+    require_admin(session)
+
+    pkg_dao = PackagesDAO()
+    if pkg_dao.get_by_id(package_id) is None:
+        raise ValueError(f"Package with ID {package_id} does not exist.")
+
+    if pkg_dao.has_reservations(package_id):
+        raise ValueError("Cannot delete a package that has existing reservations.")
+
+    pkg_dao.delete(package_id)    
+    
