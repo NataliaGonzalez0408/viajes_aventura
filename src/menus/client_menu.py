@@ -1,3 +1,4 @@
+from src.domain.validators import InputCancelledError, read_email, read_int_range, read_person_name, read_phone, read_positive_int, safe_input
 from src.services.destination_service import list_destinations
 from src.services.package_service import get_package_details, list_packages
 from src.services.permissions import demand_session
@@ -9,17 +10,24 @@ def show_client_menu(session: dict):
     active = True
 
     while active:
-        print("\n====================================")
+        print("\n============================================")
         print(f"   MENÚ DEL CLIENTE - {session['name']}")
-        print("====================================")
-        print("1. Explorar Oferta (Destinos y Paquetes)")
-        print("2. Ver Itinerario del Paquete (Destinos y Fechas)")
-        print("3. Reservar un Paquete para Pasajeros")
-        print("4. Mis Reservas e Historial")
-        print("5. Cancelar una Reservación")
-        print("6. Cerrar sesión")
+        print("============================================")
 
-        option = input("Seleccione una opción: ").strip()
+        print("\n[ OFERTA TURÍSTICA ]")
+        print(" 1. Explorar destinos y paquetes")
+        print(" 2. Ver itinerario de un paquete")
+        print(" 3. Reservar un paquete")
+
+        print("\n[ MIS RESERVAS ]")
+        print(" 4. Ver mis reservas e historial")
+        print(" 5. Cancelar una reservación")
+
+        print("\n--------------------------------------------")
+        print(" 6. Cerrar sesión")
+        print("============================================")
+
+        option = safe_input("Seleccione una opción: ").strip()
 
         try:
             if option == "1":
@@ -36,9 +44,11 @@ def show_client_menu(session: dict):
                 print("Cerrando sesión...")
                 active = False
             else:
-                print("Opción inválida. Por favor, intente de nuevo.")
-        except (ValueError, PermissionError) as e:
+                print("[Error]: Opción inválida. Ingrese un número del 1 al 6.")
+        except (ValueError, PermissionError, InputCancelledError) as e:
             print(f"\n[Error]: {e}")
+        except Exception as e:
+            print(f"\n[Error inesperado]: {e}")
 
 
 def _browse_offer():
@@ -53,11 +63,7 @@ def _browse_offer():
     packages = list_packages()
     print("\nPaquetes de viaje:")
     if not packages:
-<<<<<<< HEAD
         print("  No hay paquetes disponibles en este momento.")
-=======
-        print("No hay paquetes disponibles en este momento.")
->>>>>>> 945124faf4774061bf82b0bb65477934fb82e647
         return
 
     for p in packages:
@@ -68,7 +74,7 @@ def _browse_offer():
 
 
 def _view_package_itinerary():
-    package_id = int(input("\nIngrese el ID del paquete para ver detalles: ").strip())
+    package_id = read_positive_int("\nIngrese el ID del paquete para ver detalles: ")
     details = get_package_details(package_id)
 
     print(
@@ -100,8 +106,8 @@ def _book_package(session: dict):
             f"| Cupos disponibles: {p.available_spots}"
         )
 
-    package_id = int(input("\nIngrese el ID del paquete a reservar: ").strip())
-    passenger_count = int(input("Cantidad de pasajeros: ").strip())
+    package_id = read_positive_int("\nIngrese el ID del paquete a reservar: ")
+    passenger_count = read_positive_int("Cantidad de pasajeros: ")
 
     user_id = int(session.get("id", session.get("user_id", 0)))
     validate_reservation_request(user_id, package_id, passenger_count)
@@ -109,10 +115,10 @@ def _book_package(session: dict):
     passengers_info = []
     for index in range(1, passenger_count + 1):
         print(f"\nDatos del pasajero {index} de {passenger_count}:")
-        name = input("  Nombre completo: ").strip()
-        age = int(input("  Edad: ").strip())
-        phone = input("  Teléfono de contacto: ").strip()
-        email = input("  Correo electrónico: ").strip()
+        name = read_person_name("  Nombre completo (Nombre y Apellido): ")
+        age = read_int_range("  Edad: ", 0, 120)
+        phone = read_phone("  Teléfono de contacto: ")
+        email = read_email("  Correo electrónico: ")
 
         passengers_info.append(
             {
@@ -175,6 +181,6 @@ def _view_my_reservations(session: dict):
 
 
 def _cancel_reservation(session: dict):
-    res_id = int(input("\nIngrese el ID de la reservación a cancelar: ").strip())
+    res_id = read_positive_int("\nIngrese el ID de la reservación a cancelar: ")
     cancel_my_reservation(session, res_id)
     print(f"La reservación #{res_id} ha sido cancelada y los cupos fueron liberados.")

@@ -1,4 +1,5 @@
 from src.domain.destinations import Destination
+from src.domain.validators import validate_date_str, validate_descriptive_text
 
 
 class Package:
@@ -13,21 +14,21 @@ class Package:
         total_price: float = 0.0,
         available_spots: int = 0,
     ):
-        if not name or not name.strip():
-            raise ValueError("El nombre del paquete no puede estar vacío.")
-        if end_date < start_date:
+        clean_start = validate_date_str(start_date, label="La fecha de inicio")
+        clean_end = validate_date_str(end_date, label="La fecha de finalización")
+        if clean_end < clean_start:
             raise ValueError("La fecha de finalización no puede ser anterior a la fecha de inicio.")
-        if total_price < 0:
+        if isinstance(total_price, bool) or not isinstance(total_price, (int, float)) or total_price < 0:
             raise ValueError("El precio total no puede ser negativo.")
-        if available_spots < 0:
+        if isinstance(available_spots, bool) or not isinstance(available_spots, int) or available_spots < 0:
             raise ValueError("Los lugares disponibles no pueden ser negativos.")
 
         self.id = id
-        self.name = name.strip()
-        self.start_date = start_date
-        self.end_date = end_date
-        self.total_price = total_price
-        self.available_spots = available_spots
+        self.name = validate_descriptive_text(name, field_label="El nombre del paquete", min_length=3)
+        self.start_date = clean_start
+        self.end_date = clean_end
+        self.total_price = float(total_price)
+        self.available_spots = int(available_spots)
 
     def calculate_total_price(self, destinations: list[Destination]) -> float:
         """Calculates and updates the package total price based on its destinations."""
