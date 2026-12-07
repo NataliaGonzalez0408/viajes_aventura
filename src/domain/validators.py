@@ -1,6 +1,7 @@
 from datetime import datetime
 import getpass
 import re
+import os 
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$")
 PERSON_NAME_REGEX = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+){1,4}$")
@@ -245,8 +246,17 @@ def safe_getpass(prompt: str) -> str:
             print("\n[Aviso]: Acción bloqueada. Escriba 'cancelar' si desea volver.")
         except UnicodeDecodeError:
             print("\n[Error]: Codificación de caracteres inválida.")
+            
+def clear_screen() -> None:
+    """Clears the console completely so previous login or menu output is not visible."""
+    os.system("cls" if os.name == "nt" else "clear")
+    print("\033[H\033[2J\033[3J", end="", flush=True)
 
 
+def pause_screen(message: str = "\nPresione Enter para continuar...") -> None:
+    """Pauses execution until the user presses Enter before clearing and returning to the menu."""
+    safe_input(message)                       
+            
 def _check_cancel(raw_value: str) -> str:
     cleaned = raw_value.strip()
     if cleaned.lower() == "cancelar":
